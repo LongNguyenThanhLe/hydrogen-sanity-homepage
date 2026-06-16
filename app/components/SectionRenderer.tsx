@@ -20,8 +20,18 @@ type Section = {
   backgroundImage?: any;
 };
 
+type FeaturedProduct = {
+  id: string;
+  title: string;
+  handle: string;
+  priceRange?: {
+    minVariantPrice?: {amount?: string; currencyCode?: string};
+  };
+  featuredImage?: {url?: string; altText?: string | null};
+};
+
 function HeroSection({section}: {section: Section}) {
-  // useImageUrl builds an optimized CDN URL from the Sanity image reference.
+  // urlForImage builds an optimized CDN URL from the Sanity image reference.
   // We request a fixed width and auto format so the CDN serves an appropriately
   // sized, modern-format image rather than the original upload. Hotspot/crop
   // chosen by the editor are respected automatically.
@@ -82,16 +92,67 @@ function RichTextSection({section}: {section: Section}) {
   );
 }
 
-function FeaturedProductsSection({section}: {section: Section}) {
+function FeaturedProductsSection({
+  section,
+  products,
+}: {
+  section: Section;
+  products: FeaturedProduct[];
+}) {
   return (
-    <section className="section-featured">
+    <section className="section-featured" style={{padding: '2rem'}}>
       {section.heading ? <h2>{section.heading}</h2> : null}
-      <p>Handles: {(section.productHandles || []).join(', ')}</p>
+      {products.length === 0 ? (
+        <p>No products to show.</p>
+      ) : (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gap: '1.5rem',
+            marginTop: '1rem',
+          }}
+        >
+          {products.map((product) => (
+            <Link
+              key={product.id}
+              to={`/products/${product.handle}`}
+              style={{textDecoration: 'none', color: 'inherit'}}
+            >
+              {product.featuredImage?.url ? (
+                <img
+                  src={product.featuredImage.url}
+                  alt={product.featuredImage.altText || product.title}
+                  style={{
+                    width: '100%',
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    borderRadius: '8px',
+                  }}
+                />
+              ) : null}
+              <h3 style={{margin: '0.75rem 0 0.25rem'}}>{product.title}</h3>
+              {product.priceRange?.minVariantPrice ? (
+                <p style={{margin: 0, opacity: 0.8}}>
+                  {product.priceRange.minVariantPrice.amount}{' '}
+                  {product.priceRange.minVariantPrice.currencyCode}
+                </p>
+              ) : null}
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
-export function SectionRenderer({sections}: {sections?: Section[]}) {
+export function SectionRenderer({
+  sections,
+  featuredProducts = [],
+}: {
+  sections?: Section[];
+  featuredProducts?: FeaturedProduct[];
+}) {
   if (!sections?.length) {
     return <p>No content yet.</p>;
   }
@@ -106,7 +167,11 @@ export function SectionRenderer({sections}: {sections?: Section[]}) {
             return <RichTextSection key={section._key} section={section} />;
           case 'featuredProductsSection':
             return (
-              <FeaturedProductsSection key={section._key} section={section} />
+              <FeaturedProductsSection
+                key={section._key}
+                section={section}
+                products={featuredProducts}
+              />
             );
           default:
             return null;

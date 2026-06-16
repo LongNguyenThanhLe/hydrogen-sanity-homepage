@@ -4,6 +4,7 @@ import {Suspense} from 'react';
 import {Image} from '@shopify/hydrogen';
 import {SectionRenderer} from '~/components/SectionRenderer';
 import {CacheNone} from '@shopify/hydrogen';
+import {resolveFeaturedProducts} from '~/lib/featuredProducts';
 
 import type {
   FeaturedCollectionFragment,
@@ -37,10 +38,16 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
     // Add other queries here, so that they are loaded in parallel
   ]);
 
+  const featuredProducts = await resolveFeaturedProducts(
+    context.storefront,
+    home?.sections,
+  );
+
   return {
     isShopLinked: Boolean(context.env.PUBLIC_STORE_DOMAIN),
     featuredCollection: collections.nodes[0],
     home,
+    featuredProducts,
   };
 }
 
@@ -68,7 +75,10 @@ export default function Homepage() {
   return (
     <div className="home">
       {data.isShopLinked ? null : <MockShopNotice />}
-      <SectionRenderer sections={data.home?.sections} />
+      <SectionRenderer
+        sections={data.home?.sections}
+        featuredProducts={data.featuredProducts}
+      />
       <FeaturedCollection collection={data.featuredCollection} />
       <RecommendedProducts products={data.recommendedProducts} />
     </div>

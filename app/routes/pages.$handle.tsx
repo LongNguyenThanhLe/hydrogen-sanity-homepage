@@ -2,6 +2,7 @@ import {useLoaderData} from 'react-router';
 import type {Route} from './+types/pages.$handle';
 import {SectionRenderer} from '~/components/SectionRenderer';
 import {CacheNone} from '@shopify/hydrogen';
+import {resolveFeaturedProducts} from '~/lib/featuredProducts';
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [
@@ -34,18 +35,26 @@ async function loadCriticalData({context, params}: Route.LoaderArgs) {
     throw new Response('Not Found', {status: 404});
   }
 
-  return {page};
+  const featuredProducts = await resolveFeaturedProducts(
+    context.storefront,
+    page.sections,
+  );
+
+  return {page, featuredProducts};
 }
 
 export default function Page() {
-  const {page} = useLoaderData<typeof loader>();
+  const {page, featuredProducts} = useLoaderData<typeof loader>();
 
   return (
     <div className="page">
       <header>
         <h1>{page.title}</h1>
       </header>
-      <SectionRenderer sections={page.sections} />
+      <SectionRenderer
+        sections={page.sections}
+        featuredProducts={featuredProducts}
+      />
     </div>
   );
 }
