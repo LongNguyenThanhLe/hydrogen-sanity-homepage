@@ -4,6 +4,7 @@ import {Suspense} from 'react';
 import {Image} from '@shopify/hydrogen';
 import {SectionRenderer} from '~/components/SectionRenderer';
 import {CacheNone} from '@shopify/hydrogen';
+import {resolveFeaturedProducts} from '~/lib/featuredProducts';
 
 import type {
   FeaturedCollectionFragment,
@@ -37,29 +38,10 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
     // Add other queries here, so that they are loaded in parallel
   ]);
 
-  // Pull product handles from the featured section (if present), then resolve
-  // them against the Storefront API. Sanity owns the editorial choice of WHAT
-  // to feature (the handles); Shopify provides the live product data.
-  const featuredSection = home?.sections?.find(
-    (s: {_type: string}) => s._type === 'featuredProductsSection',
+  const featuredProducts = await resolveFeaturedProducts(
+    context.storefront,
+    home?.sections,
   );
-  const handles: string[] = featuredSection?.productHandles ?? [];
-
-  let featuredProducts: any[] = [];
-  if (handles.length > 0) {
-    const results = await Promise.all(
-      handles.map((handle) =>
-        context.storefront
-          .query(FEATURED_PRODUCT_QUERY, {variables: {handle}})
-          .then((res) => res?.product ?? null)
-          .catch((error: Error) => {
-            console.error(`Featured product "${handle}" failed:`, error);
-            return null;
-          }),
-      ),
-    );
-    featuredProducts = results.filter(Boolean);
-  }
 
   return {
     isShopLinked: Boolean(context.env.PUBLIC_STORE_DOMAIN),
@@ -224,30 +206,3 @@ const HOME_QUERY = `*[_type == "homePage"][0]{
     backgroundImage
   }
 }`;
-
-const FEATURED_PRODUCT_QUERY = `#graphql
-  fragment FeaturedProduct on Product {
-    id
-    title
-    handle
-    priceRange {
-      minVariantPrice {
-        amount
-        currencyCode
-      }
-    }
-    featuredImage {
-      id
-      url
-      altText
-      width
-      height
-    }
-  }
-  query FeaturedProduct($handle: String!, $country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    product(handle: $handle) {
-      ...FeaturedProduct
-    }
-  }
-` as const;
