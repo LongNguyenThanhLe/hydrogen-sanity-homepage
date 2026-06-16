@@ -245,3 +245,25 @@ deadline. Understood the mechanism; chose not to ship it.
 - Sanity TypeGen for end-to-end typed content (replace the `any`s).
 - Thread projectId/dataset from server env instead of the inline fallback.
 - Visual editing for instant editorial preview.
+
+## Stage 5 — Featured products: live product cards
+
+Finished the piece I'd scoped out earlier. The Featured section stored Shopify
+handles in Sanity but only showed them as text. Now each handle gets resolved
+against the Storefront API in the loader and rendered as a real product card
+(image, title, price). Proves the split: Sanity owns WHAT to feature, Shopify
+provides the live data.
+
+Detours:
+
+- First tried `products(query: "handle:x OR handle:y")` — it ignored the filter
+  and returned the first 10 products regardless. Switched to `product(handle:)`,
+  one exact lookup per handle in parallel. Confirmed by editing handles in Sanity
+  and watching the cards change live.
+- My placeholder handle `snowboard` doesn't exist in this Mock.shop catalog (it's
+  apparel), so it silently resolved to nothing. Swapped to real handles. Lesson:
+  featured handles have to match real products in the connected store.
+
+Bad/missing handles are filtered out and can't break the page (fire-and-tolerate).
+Still loose: typed as `any` (TypeGen would fix), and only the home route fetches
+products — About shares SectionRenderer but would render an empty featured section.
